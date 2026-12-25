@@ -10,29 +10,23 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@v4
 
-      - name: Build Unsigned iOS App
+      - name: Compile SwiftUI App into IPA
         run: |
-          xcodebuild \
-            -project Hello.xcodeproj \
-            -scheme Hello \
-            -sdk iphoneos \
-            -configuration Release \
-            CODE_SIGN_IDENTITY="" \
-            CODE_SIGNING_REQUIRED=NO \
-            CODE_SIGNING_ALLOWED=NO \
-            build
+          SDK_PATH=$(xcrun --sdk iphoneos --show-sdk-path)
+          mkdir -p Payload/Hello.app
+          swiftc \
+            -sdk "$SDK_PATH" \
+            -target arm64-apple-ios15.0 \
+            -framework SwiftUI \
+            -framework UIKit \
+            -framework Photos \
+            ContentView.swift \
+            -o Payload/Hello.app/Hello
+          cp Info.plist Payload/Hello.app/Info.plist
+          zip -r -y Hello.ipa Payload
 
-      - name: Package into IPA and ZIP
-        run: |
-          APP_PATH=$(find ~/Library/Developer/Xcode/DerivedData -name "Hello.app" -type d | head -n 1)
-          mkdir -p Payload
-          cp -R "$APP_PATH" Payload/
-          zip -r -y Hello-ipa.zip Payload
-          mv Hello-ipa.zip Hello.ipa
-          zip Hello-release.zip Hello.ipa
-
-      - name: Upload ZIP Artifact
+      - name: Upload IPA Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: Hello-IPA-ZIP
-          path: Hello-release.zip
+          name: Hello-IPA
+          path: Hello.ipa
