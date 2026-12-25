@@ -9,7 +9,7 @@ struct Y7App: App {
     var body: some Scene {
         WindowGroup {
             ZStack {
-                Color(hex: "070709")
+                Color.black
                     .ignoresSafeArea()
 
                 if showSplash {
@@ -28,91 +28,83 @@ struct Y7App: App {
 
 struct SplashLoadingView: View {
     @Binding var isFinished: Bool
-    @State private var logoScale: CGFloat = 0.78
+    @State private var logoScale: CGFloat = 0.82
     @State private var logoOpacity: Double = 0.0
     @State private var ringRotation: Double = 0.0
     @State private var progressWidth: CGFloat = 0.0
 
     var body: some View {
         ZStack {
-            Color(hex: "070709")
-                .ignoresSafeArea()
-
-            RadialGradient(
-                gradient: Gradient(colors: [
-                    Color.red.opacity(0.22),
-                    Color.clear
-                ]),
-                center: .center,
-                startRadius: 10,
-                endRadius: 230
+            LinearGradient(
+                colors: [Color.black, Color(white: 0.07), Color.black],
+                startPoint: .top,
+                endPoint: .bottom
             )
             .ignoresSafeArea()
 
-            VStack(spacing: 22) {
+            VStack(spacing: 24) {
                 ZStack {
                     Circle()
-                        .stroke(Color.red.opacity(0.20), lineWidth: 3)
-                        .frame(width: 112, height: 112)
+                        .stroke(Color.white.opacity(0.14), lineWidth: 2.5)
+                        .frame(width: 118, height: 118)
 
                     Circle()
-                        .trim(from: 0.0, to: 0.68)
+                        .trim(from: 0.0, to: 0.65)
                         .stroke(
                             AngularGradient(
-                                gradient: Gradient(colors: [Color.red, Color.red.opacity(0.1)]),
+                                gradient: Gradient(colors: [Color.white, Color.white.opacity(0.15)]),
                                 center: .center
                             ),
-                            style: StrokeStyle(lineWidth: 3.5, lineCap: .round)
+                            style: StrokeStyle(lineWidth: 3, lineCap: .round)
                         )
-                        .frame(width: 112, height: 112)
+                        .frame(width: 118, height: 118)
                         .rotationEffect(.degrees(ringRotation))
 
                     Text("Y7")
-                        .font(.system(size: 38, weight: .black))
+                        .font(.system(size: 40, weight: .black))
                         .foregroundColor(.white)
-                        .shadow(color: Color.red.opacity(0.75), radius: 14)
+                        .shadow(color: Color.white.opacity(0.35), radius: 12)
                 }
                 .scaleEffect(logoScale)
                 .opacity(logoOpacity)
 
                 VStack(spacing: 6) {
                     Text("Y7 MEDIA VAULT")
-                        .font(.system(size: 16, weight: .heavy))
-                        .tracking(2)
+                        .font(.system(size: 17, weight: .black))
+                        .tracking(2.5)
                         .foregroundColor(.white)
 
                     Text("خەریکێ ئامادەکرنا سیستەمی یە...")
                         .font(.caption)
-                        .foregroundColor(.white.opacity(0.65))
+                        .foregroundColor(.white.opacity(0.6))
                 }
                 .opacity(logoOpacity)
 
-                // Smooth Progress Bar
                 ZStack(alignment: .leading) {
                     Capsule()
-                        .fill(Color.white.opacity(0.10))
-                        .frame(width: 190, height: 5)
+                        .fill(Color.white.opacity(0.14))
+                        .frame(width: 200, height: 4)
 
                     Capsule()
-                        .fill(Color.red)
-                        .frame(width: progressWidth, height: 5)
-                        .shadow(color: Color.red.opacity(0.7), radius: 6)
+                        .fill(Color.white)
+                        .frame(width: progressWidth, height: 4)
+                        .shadow(color: Color.white.opacity(0.6), radius: 6)
                 }
                 .opacity(logoOpacity)
             }
         }
         .onAppear {
-            withAnimation(.spring(response: 0.7, dampingFraction: 0.72)) {
+            withAnimation(.spring(response: 0.72, dampingFraction: 0.75)) {
                 logoScale = 1.0
                 logoOpacity = 1.0
             }
 
-            withAnimation(.linear(duration: 1.1).repeatForever(autoreverses: false)) {
+            withAnimation(.linear(duration: 1.15).repeatForever(autoreverses: false)) {
                 ringRotation = 360
             }
 
             withAnimation(.easeInOut(duration: 1.5)) {
-                progressWidth = 190
+                progressWidth = 200
             }
 
             DispatchQueue.main.asyncAfter(deadline: .now() + 1.65) {
@@ -131,168 +123,271 @@ struct ExtractResponse: Decodable {
 }
 
 struct ContentView: View {
-    @State private var apiBaseURL: String = "https://your-api-domain.com"
+    // لینکێ سێرڤەرێ خۆ یێ FastAPI ل ڤێرێ دانی
+    private let apiBaseURL: String = "https://your-api-domain.com"
+
     @State private var mediaURL: String = ""
     @State private var selectedMode: String = "4k_mp4"
-    @State private var statusMessage: String = "ئامادەیە بۆ داگرتنا میدیایێ (بێی واترماڕک)"
+    @State private var statusMessage: String = "لینکێ ڤیدیۆ یان دەنگی دانی و کوالێتیێ هەلبژێرە."
     @State private var isLoading: Bool = false
     @State private var lastDownloadedFile: URL? = nil
     @State private var showShareSheet: Bool = false
 
-    private let modes: [(id: String, label: String)] = [
-        ("4k_mp4", "4K MP4"),
-        ("1080p_mp4", "1080p MP4"),
-        ("mp3", "MP3 Audio")
+    private let modes: [(id: String, label: String, badge: String)] = [
+        ("4k_mp4", "4K MP4", "ULTRA"),
+        ("1080p_mp4", "1080p MP4", "HD"),
+        ("mp3", "MP3 Audio", "AUDIO")
     ]
 
     var body: some View {
         NavigationView {
             ZStack {
-                Color(hex: "070709")
+                Color.black
                     .ignoresSafeArea()
 
-                ScrollView {
-                    VStack(alignment: .leading, spacing: 18) {
-                        VStack(alignment: .leading, spacing: 6) {
-                            HStack {
-                                Text("Y7")
-                                    .font(.system(size: 26, weight: .black))
-                                    .foregroundColor(.white)
-                                Text("MEDIA VAULT")
-                                    .font(.system(size: 16, weight: .bold))
-                                    .foregroundColor(.red)
-                                Spacer()
-                                Text("Y7_KRD")
-                                    .font(.caption.bold())
-                                    .padding(.horizontal, 10)
-                                    .padding(.vertical, 4)
-                                    .background(Color.red.opacity(0.2))
-                                    .foregroundColor(.red)
-                                    .cornerRadius(8)
+                ScrollView(showsIndicators: false) {
+                    VStack(spacing: 18) {
+                        // Clean Monochrome Header
+                        HStack(alignment: .center) {
+                            VStack(alignment: .leading, spacing: 5) {
+                                HStack(spacing: 8) {
+                                    Text("Y7")
+                                        .font(.system(size: 30, weight: .black))
+                                        .foregroundColor(.white)
+
+                                    Rectangle()
+                                        .fill(Color.white.opacity(0.25))
+                                        .frame(width: 1.5, height: 22)
+
+                                    Text("MEDIA VAULT")
+                                        .font(.system(size: 14, weight: .bold))
+                                        .tracking(1.5)
+                                        .foregroundColor(.white.opacity(0.85))
+                                }
+
+                                Text("TikTok • Instagram • YouTube • Snapchat • Facebook")
+                                    .font(.caption2)
+                                    .foregroundColor(.white.opacity(0.55))
                             }
-                            Text("TikTok • Instagram • YouTube • Snapchat • Facebook")
-                                .font(.caption)
-                                .foregroundColor(.gray)
-                        }
 
-                        VStack(alignment: .leading, spacing: 6) {
-                            Text("لینکێ سێرڤەرێ API (FastAPI)")
-                                .font(.subheadline.bold())
-                                .foregroundColor(.white)
-                            TextField("https://...", text: $apiBaseURL)
-                                .textInputAutocapitalization(.never)
-                                .keyboardType(.URL)
-                                .padding(12)
-                                .background(Color.white.opacity(0.06))
-                                .foregroundColor(.white)
-                                .cornerRadius(12)
+                            Spacer()
+
+                            Text("NO WATERMARK")
+                                .font(.system(size: 10, weight: .bold))
+                                .tracking(0.8)
+                                .padding(.horizontal, 10)
+                                .padding(.vertical, 6)
+                                .background(Color.white)
+                                .foregroundColor(.black)
+                                .cornerRadius(9)
+                        }
+                        .padding(18)
+                        .background(
+                            RoundedRectangle(cornerRadius: 20)
+                                .fill(Color.white.opacity(0.05))
                                 .overlay(
-                                    RoundedRectangle(cornerRadius: 12)
-                                        .stroke(Color.red.opacity(0.35), lineWidth: 1)
+                                    RoundedRectangle(cornerRadius: 20)
+                                        .stroke(Color.white.opacity(0.16), lineWidth: 1)
                                 )
-                        }
+                        )
 
-                        VStack(alignment: .leading, spacing: 6) {
-                            Text("لینکێ ڤیدیۆ یان دەنگی")
-                                .font(.subheadline.bold())
-                                .foregroundColor(.white)
-                            TextField("لینکێ ڤیدیۆیێ ل ڤێرێ دانی...", text: $mediaURL)
-                                .textInputAutocapitalization(.never)
-                                .keyboardType(.URL)
-                                .padding(12)
-                                .background(Color.white.opacity(0.06))
-                                .foregroundColor(.white)
-                                .cornerRadius(12)
+                        // Media Link Input Card
+                        VStack(alignment: .leading, spacing: 12) {
+                            HStack {
+                                Label("لینکێ ڤیدیۆ یان دەنگی", systemImage: "link")
+                                    .font(.subheadline.bold())
+                                    .foregroundColor(.white)
+
+                                Spacer()
+
+                                Button(action: pasteFromClipboard) {
+                                    HStack(spacing: 5) {
+                                        Image(systemName: "doc.on.clipboard")
+                                        Text("Paste")
+                                    }
+                                    .font(.caption.bold())
+                                    .foregroundColor(.black)
+                                    .padding(.horizontal, 11)
+                                    .padding(.vertical, 6)
+                                    .background(Color.white)
+                                    .cornerRadius(9)
+                                }
+                            }
+
+                            HStack(spacing: 8) {
+                                TextField("https://...", text: $mediaURL)
+                                    .textInputAutocapitalization(.never)
+                                    .keyboardType(.URL)
+                                    .foregroundColor(.white)
+                                    .font(.footnote)
+
+                                if !mediaURL.isEmpty {
+                                    Button(action: { mediaURL = "" }) {
+                                        Image(systemName: "xmark.circle.fill")
+                                            .foregroundColor(.white.opacity(0.5))
+                                    }
+                                }
+                            }
+                            .padding(14)
+                            .background(Color.black)
+                            .cornerRadius(13)
+                            .overlay(
+                                RoundedRectangle(cornerRadius: 13)
+                                    .stroke(Color.white.opacity(0.22), lineWidth: 1)
+                            )
+                        }
+                        .padding(18)
+                        .background(
+                            RoundedRectangle(cornerRadius: 20)
+                                .fill(Color.white.opacity(0.05))
                                 .overlay(
-                                    RoundedRectangle(cornerRadius: 12)
-                                        .stroke(Color.red.opacity(0.35), lineWidth: 1)
+                                    RoundedRectangle(cornerRadius: 20)
+                                        .stroke(Color.white.opacity(0.12), lineWidth: 1)
                                 )
-                        }
+                        )
 
-                        VStack(alignment: .leading, spacing: 8) {
-                            Text("هەلبژاردنا جۆر و کوالێتیێ")
+                        // Quality Selector Card
+                        VStack(alignment: .leading, spacing: 12) {
+                            Label("هەلبژاردنا کوالێتیێ", systemImage: "sparkles")
                                 .font(.subheadline.bold())
                                 .foregroundColor(.white)
+
                             HStack(spacing: 10) {
                                 ForEach(modes, id: \.id) { mode in
+                                    let active = (selectedMode == mode.id)
                                     Button(action: {
-                                        selectedMode = mode.id
+                                        withAnimation(.easeInOut(duration: 0.18)) {
+                                            selectedMode = mode.id
+                                        }
                                     }) {
-                                        Text(mode.label)
-                                            .font(.footnote.bold())
-                                            .frame(maxWidth: .infinity)
-                                            .padding(.vertical, 10)
-                                            .background(selectedMode == mode.id ? Color.red : Color.white.opacity(0.07))
-                                            .foregroundColor(.white)
-                                            .cornerRadius(10)
+                                        VStack(spacing: 5) {
+                                            Text(mode.badge)
+                                                .font(.system(size: 9, weight: .black))
+                                                .tracking(0.8)
+                                                .foregroundColor(active ? .black.opacity(0.65) : .white.opacity(0.55))
+                                            Text(mode.label)
+                                                .font(.caption.bold())
+                                                .foregroundColor(active ? .black : .white)
+                                        }
+                                        .frame(maxWidth: .infinity)
+                                        .padding(.vertical, 13)
+                                        .background(active ? Color.white : Color.white.opacity(0.05))
+                                        .cornerRadius(13)
+                                        .overlay(
+                                            RoundedRectangle(cornerRadius: 13)
+                                                .stroke(active ? Color.white : Color.white.opacity(0.14), lineWidth: 1)
+                                        )
                                     }
                                 }
                             }
                         }
+                        .padding(18)
+                        .background(
+                            RoundedRectangle(cornerRadius: 20)
+                                .fill(Color.white.opacity(0.05))
+                                .overlay(
+                                    RoundedRectangle(cornerRadius: 20)
+                                        .stroke(Color.white.opacity(0.12), lineWidth: 1)
+                                )
+                        )
 
+                        // Primary White-on-Black Action Button
                         Button(action: {
                             Task {
                                 await startExtractionAndDownload()
                             }
                         }) {
-                            HStack {
+                            HStack(spacing: 10) {
                                 if isLoading {
                                     ProgressView()
-                                        .tint(.white)
+                                        .tint(.black)
+                                } else {
+                                    Image(systemName: "arrow.down.circle.fill")
+                                        .font(.title3)
                                 }
                                 Text(isLoading ? "خەریکێ داگرتنێ یە..." : "دەست ب داگرتنێ بکە")
                                     .font(.headline.bold())
                             }
                             .frame(maxWidth: .infinity)
-                            .padding(.vertical, 14)
-                            .background(Color.red)
-                            .foregroundColor(.white)
-                            .cornerRadius(14)
+                            .padding(.vertical, 16)
+                            .background(Color.white)
+                            .foregroundColor(.black)
+                            .cornerRadius(16)
+                            .shadow(color: Color.white.opacity(0.22), radius: 12, y: 4)
                         }
                         .disabled(isLoading || mediaURL.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                        .opacity((isLoading || mediaURL.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty) ? 0.45 : 1.0)
 
+                        // Save to Photos & Save to Files Actions
                         if let fileURL = lastDownloadedFile {
                             HStack(spacing: 12) {
                                 Button(action: {
                                     saveVideoToPhotos(fileURL: fileURL)
                                 }) {
-                                    Label("Save to Photos", systemImage: "photo.on.rectangle")
-                                        .font(.subheadline.bold())
-                                        .frame(maxWidth: .infinity)
-                                        .padding(.vertical, 12)
-                                        .background(Color.white.opacity(0.1))
-                                        .foregroundColor(.white)
-                                        .cornerRadius(12)
+                                    HStack(spacing: 6) {
+                                        Image(systemName: "photo.on.rectangle")
+                                        Text("Save to Photos")
+                                    }
+                                    .font(.subheadline.bold())
+                                    .frame(maxWidth: .infinity)
+                                    .padding(.vertical, 14)
+                                    .background(Color.white.opacity(0.08))
+                                    .foregroundColor(.white)
+                                    .cornerRadius(14)
+                                    .overlay(
+                                        RoundedRectangle(cornerRadius: 14)
+                                            .stroke(Color.white.opacity(0.25), lineWidth: 1)
+                                    )
                                 }
 
                                 Button(action: {
                                     showShareSheet = true
                                 }) {
-                                    Label("Save to Files", systemImage: "folder")
-                                        .font(.subheadline.bold())
-                                        .frame(maxWidth: .infinity)
-                                        .padding(.vertical, 12)
-                                        .background(Color.white.opacity(0.1))
-                                        .foregroundColor(.white)
-                                        .cornerRadius(12)
+                                    HStack(spacing: 6) {
+                                        Image(systemName: "folder")
+                                        Text("Save to Files")
+                                    }
+                                    .font(.subheadline.bold())
+                                    .frame(maxWidth: .infinity)
+                                    .padding(.vertical, 14)
+                                    .background(Color.white.opacity(0.08))
+                                    .foregroundColor(.white)
+                                    .cornerRadius(14)
+                                    .overlay(
+                                        RoundedRectangle(cornerRadius: 14)
+                                            .stroke(Color.white.opacity(0.25), lineWidth: 1)
+                                    )
                                 }
                             }
                         }
 
-                        VStack(alignment: .leading, spacing: 6) {
-                            Text("ڕەوشا پڕۆسەیێ")
-                                .font(.caption.bold())
-                                .foregroundColor(.red)
+                        // Status Box
+                        VStack(alignment: .leading, spacing: 7) {
+                            HStack(spacing: 7) {
+                                Circle()
+                                    .fill(Color.white)
+                                    .frame(width: 7, height: 7)
+                                Text("ڕەوشا پڕۆسەیێ")
+                                    .font(.caption.bold())
+                                    .foregroundColor(.white.opacity(0.8))
+                            }
                             Text(statusMessage)
                                 .font(.footnote)
                                 .foregroundColor(.white.opacity(0.9))
+                                .fixedSize(horizontal: false, vertical: true)
                         }
                         .frame(maxWidth: .infinity, alignment: .leading)
-                        .padding(14)
-                        .background(Color.white.opacity(0.05))
-                        .cornerRadius(12)
+                        .padding(16)
+                        .background(
+                            RoundedRectangle(cornerRadius: 18)
+                                .fill(Color.white.opacity(0.05))
+                                .overlay(
+                                    RoundedRectangle(cornerRadius: 18)
+                                        .stroke(Color.white.opacity(0.14), lineWidth: 1)
+                                )
+                        )
                     }
-                    .padding(18)
+                    .padding(16)
                 }
             }
             .navigationBarHidden(true)
@@ -304,13 +399,22 @@ struct ContentView: View {
         }
     }
 
+    private func pasteFromClipboard() {
+        if let copied = UIPasteboard.general.string, !copied.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+            mediaURL = copied.trimmingCharacters(in: .whitespacesAndNewlines)
+            statusMessage = "لینک ژ Clipboard ی هاتە لکاندن."
+        } else {
+            statusMessage = "چ لینکەک د Clipboard ی دا نینە."
+        }
+    }
+
     private func startExtractionAndDownload() async {
         isLoading = true
         statusMessage = "پەیوەندی دگەل سێرڤەرێ API دهێتە کرن..."
 
         let cleanBase = apiBaseURL.trimmingCharacters(in: .whitespacesAndNewlines).trimmingCharacters(in: CharacterSet(charactersIn: "/"))
         guard let extractURL = URL(string: "\(cleanBase)/extract") else {
-            statusMessage = "لینکێ API یێ دروست نینە."
+            statusMessage = "لینکێ API یێ د کۆدی دا دروست نینە."
             isLoading = false
             return
         }
@@ -395,16 +499,4 @@ struct ShareSheet: UIViewControllerRepresentable {
     }
 
     func updateUIViewController(_ uiViewController: UIActivityViewController, context: Context) {}
-}
-
-extension Color {
-    init(hex: String) {
-        let hexSanitized = hex.trimmingCharacters(in: CharacterSet.alphanumerics.inverted)
-        var int: UInt64 = 0
-        Scanner(string: hexSanitized).scanHexInt64(&int)
-        let r = Double((int >> 16) & 0xFF) / 255.0
-        let g = Double((int >> 8) & 0xFF) / 255.0
-        let b = Double(int & 0xFF) / 255.0
-        self.init(red: r, green: g, blue: b)
-    }
 }
