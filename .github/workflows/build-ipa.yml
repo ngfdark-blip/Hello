@@ -17,6 +17,7 @@ jobs:
           SDK_PATH=$(xcrun --sdk iphoneos --show-sdk-path)
           mkdir -p Payload/Hello.app
           swiftc \
+            -parse-as-library \
             -sdk "$SDK_PATH" \
             -target arm64-apple-ios15.0 \
             -framework SwiftUI \
